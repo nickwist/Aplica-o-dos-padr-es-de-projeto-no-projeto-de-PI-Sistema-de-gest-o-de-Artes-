@@ -1,5 +1,7 @@
 package com.managementsystem.demo1.service;
 
+import com.managementsystem.demo1.service.observer.EstoqueObservable;
+import com.managementsystem.demo1.service.observer.NotificadorEstoque;
 import com.managementsystem.demo1.model.Material;
 import com.managementsystem.demo1.model.MovimentacaoMaterial;
 import com.managementsystem.demo1.model.TipoMovimentacaoMaterial;
@@ -22,19 +24,33 @@ public class MaterialService {
     private final MaterialRepository materialRepository;
     private final ProdutoMaterialRepository produtoMaterialRepository;
     private final MovimentacaoMaterialRepository movimentacaoMaterialRepository;
+    private final EstoqueObservable estoqueObservable = new EstoqueObservable();
 
     public MaterialService(MaterialRepository materialRepository,
                            ProdutoMaterialRepository produtoMaterialRepository) {
-        this(materialRepository, produtoMaterialRepository, null);
+        this(materialRepository, produtoMaterialRepository, null, null);
+    }
+
+    public MaterialService(MaterialRepository materialRepository,
+                        ProdutoMaterialRepository produtoMaterialRepository,
+                        MovimentacaoMaterialRepository movimentacaoMaterialRepository) {
+        this(materialRepository, produtoMaterialRepository,
+                movimentacaoMaterialRepository, null);
     }
 
     @Autowired
     public MaterialService(MaterialRepository materialRepository,
-                           ProdutoMaterialRepository produtoMaterialRepository,
-                           MovimentacaoMaterialRepository movimentacaoMaterialRepository) {
+                        ProdutoMaterialRepository produtoMaterialRepository,
+                        MovimentacaoMaterialRepository movimentacaoMaterialRepository,
+                        NotificadorEstoque notificadorEstoque) {
+
         this.materialRepository = materialRepository;
         this.produtoMaterialRepository = produtoMaterialRepository;
         this.movimentacaoMaterialRepository = movimentacaoMaterialRepository;
+
+        if (notificadorEstoque != null) {
+            estoqueObservable.adicionarObservador(notificadorEstoque);
+        }
     }
 
     @Transactional
@@ -352,9 +368,15 @@ public class MaterialService {
                         LocalDateTime.now()
                 );
 
-        return movimentacaoMaterialRepository != null
-                ? movimentacaoMaterialRepository.save(movimentacao)
-                : movimentacao;
+        MovimentacaoMaterial movimentacaoSalva =
+                movimentacaoMaterialRepository != null
+                        ? movimentacaoMaterialRepository.save(movimentacao)
+                        : movimentacao;
+
+        // Notifica os observadores após registrar a movimentação
+        estoqueObservable.notificarObservadores(movimentacaoSalva);
+
+        return movimentacaoSalva;
     }
 
     /**

@@ -98,10 +98,28 @@
             carregarMateriais();
             carregarProdutosPreProntos();
 
+            // Impede que os dois tipos sejam selecionados ao mesmo tempo
+            ToggleGroup grupoTipoItem = new ToggleGroup();
+
+            rbTipoPersonalizado.setToggleGroup(grupoTipoItem);
+            rbTipoPrePronto.setToggleGroup(grupoTipoItem);
+
+            // Define o tipo personalizado como opção inicial
+            rbTipoPersonalizado.setSelected(true);
+
+            // Mostra somente a seção correspondente à opção selecionada
+            alternarVisibilidadeTipo(false);
+
+            rbTipoPersonalizado.setOnAction(event -> alternarVisibilidadeTipo(false));
+            rbTipoPrePronto.setOnAction(event -> alternarVisibilidadeTipo(true));
+
             campoCliente.textProperty().addListener((o, a, v) ->
                     previewCliente.setText(v.isBlank() ? "Cliente" : "Encomenda de " + v.trim()));
+
             campoValorManual.textProperty().addListener((o, a, v) -> atualizarValorItem());
+
             campoQtdPrePronto.textProperty().addListener((o, a, v) -> atualizarValorItem());
+
             comboProdutoPrePronto.valueProperty().addListener((o, a, produto) -> {
                 atualizarInfoPrePronto(produto);
                 atualizarValorItem();
@@ -276,13 +294,15 @@
             String nomeItem = qtd > 1 ? produto.getNome() + " (" + qtd + "x)" : produto.getNome();
 
             itens.add(new ItemEncomendaInput(
-                    nomeItem,
-                    vazioParaNull(produto.getDescricao()),
-                    null,
-                    vazioParaNull(campoObservacoes.getText()),
-                    true,
-                    valorTotal,
-                    new ArrayList<>()
+                nomeItem,
+                vazioParaNull(produto.getDescricao()),
+                null,
+                vazioParaNull(campoObservacoes.getText()),
+                true,
+                valorTotal,
+                new ArrayList<>(),
+                produto.getIdProduto(),
+                qtd
             ));
 
             valoresItens.add(valorTotal);

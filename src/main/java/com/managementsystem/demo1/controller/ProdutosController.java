@@ -431,18 +431,30 @@ public class ProdutosController {
         try {
             Produto atualizado = produtoService
                     .adicionarUmaUnidadeEstoque(
-                        selecionado.getIdProduto()
+                            selecionado.getIdProduto()
                     );
 
-            carregarProdutos();
+            // Atualiza a lista de produtos com os dados retornados pelo serviço
+            todosProdutos = todosProdutos.stream()
+                    .map(p -> p.getIdProduto().equals(atualizado.getIdProduto())
+                            ? atualizado
+                            : p)
+                    .toList();
 
+            // Atualiza a tabela respeitando a busca atual
+            filtrar(campoBusca.getText());
+
+            // Atualiza os detalhes do produto
+            mostrarDetalhes(atualizado);
+
+            // Força a TableView a redesenhar as células
+            tabelaProdutos.refresh();
+
+            // Mantém o produto selecionado na tabela
             tabelaProdutos.getItems().stream()
-                    .filter(p -> p.getIdProduto()
-                            .equals(atualizado.getIdProduto()))
+                    .filter(p -> p.getIdProduto().equals(atualizado.getIdProduto()))
                     .findFirst()
-                    .ifPresent(p ->
-                        tabelaProdutos.getSelectionModel().select(p)
-                    );
+                    .ifPresent(p -> tabelaProdutos.getSelectionModel().select(p));
 
         } catch (Exception e) {
             Alert alerta = new Alert(Alert.AlertType.ERROR);

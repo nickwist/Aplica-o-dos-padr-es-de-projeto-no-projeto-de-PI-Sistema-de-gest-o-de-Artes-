@@ -1,5 +1,7 @@
 package com.managementsystem.demo1.service;
 
+import com.managementsystem.demo1.service.state.EstadoEncomenda;
+import com.managementsystem.demo1.service.state.FabricaEstadoEncomenda;
 import com.managementsystem.demo1.model.*;
 import com.managementsystem.demo1.repository.EncomendaRepository;
 import com.managementsystem.demo1.repository.MaterialRepository;
@@ -257,7 +259,9 @@ public class EncomendaService {
         if (atual == nova) {
             throw new IllegalArgumentException("A encomenda já está " + atual + ".");
         }
-        if (!transicaoPermitida(atual, nova)) {
+        EstadoEncomenda estadoAtual = FabricaEstadoEncomenda.criar(atual);
+
+        if (!estadoAtual.podeIrPara(nova)) {
             throw new IllegalArgumentException("Não é possível mudar de " + atual + " para " + nova + ".");
         }
 
@@ -312,15 +316,6 @@ public class EncomendaService {
                 }
             }
         }
-    }
-
-    private boolean transicaoPermitida(SituacaoEncomenda de, SituacaoEncomenda para) {
-        return switch (de) {
-            case PENDENTE -> para == SituacaoEncomenda.EM_PRODUCAO || para == SituacaoEncomenda.CANCELADA;
-            case EM_PRODUCAO -> para == SituacaoEncomenda.PRONTA || para == SituacaoEncomenda.CANCELADA;
-            case PRONTA -> para == SituacaoEncomenda.ENTREGUE || para == SituacaoEncomenda.CANCELADA;
-            case ENTREGUE, CANCELADA -> false;
-        };
     }
 
     @Transactional(readOnly = true)

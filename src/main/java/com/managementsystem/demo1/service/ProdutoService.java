@@ -1,5 +1,11 @@
 package com.managementsystem.demo1.service;
 
+import com.managementsystem.demo1.service.factory.CriadorProduto;
+import com.managementsystem.demo1.service.factory.CriadorProdutoPrePronto;
+import com.managementsystem.demo1.service.factory.CriadorProdutoPersonalizado;
+import com.managementsystem.demo1.service.strategy.EstrategiaCalculoPreco;
+import com.managementsystem.demo1.service.strategy.CalculoPrecoManual;
+import com.managementsystem.demo1.service.strategy.CalculoPrecoMateriais;
 import com.managementsystem.demo1.model.Material;
 import com.managementsystem.demo1.model.Produto;
 import com.managementsystem.demo1.model.ProdutoMaterial;
@@ -22,6 +28,8 @@ public class ProdutoService {
 
     private final ProdutoRepository produtoRepository;
     private final MaterialRepository materialRepository;
+    private final EstrategiaCalculoPreco calculoManual = new CalculoPrecoManual();
+    private final EstrategiaCalculoPreco calculoMateriais = new CalculoPrecoMateriais();
 
     public ProdutoService(ProdutoRepository produtoRepository, MaterialRepository materialRepository) {
         this.produtoRepository = produtoRepository;
@@ -98,11 +106,19 @@ public class ProdutoService {
             throw new IllegalArgumentException("Informe ao menos um material usado no produto, ou marque 'Calcular manualmente'.");
         }
 
-        Produto produto = new Produto();
+        CriadorProduto criador;
+        
+        if (tipo == TipoProduto.PRE_PRONTO) {
+            criador = new CriadorProdutoPrePronto();
+        } else {
+            criador = new CriadorProdutoPersonalizado();
+        }
+
+        Produto produto = criador.criarProduto();
+
         produto.setCodigo(codigoTrim);
         produto.setNome(nomeTrim);
         produto.setDescricao(descricaoTrim);
-        produto.setTipo(tipo);
         produto.setValorManual(calcularManualmente);
 
         if (tipo == TipoProduto.PRE_PRONTO) {
@@ -143,7 +159,11 @@ public class ProdutoService {
             }
         }
 
-        produto.setValor(calcularManualmente ? valorManual : valorCalculado);
+        EstrategiaCalculoPreco estrategia = calcularManualmente
+                ? calculoManual
+                : calculoMateriais;
+
+        produto.setValor(estrategia.calcular(valorManual, valorCalculado));
         produto.setMateriaisUtilizados(vinculos);
 
         return produtoRepository.save(produto);
